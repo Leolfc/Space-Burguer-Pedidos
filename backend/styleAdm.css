@@ -52,7 +52,8 @@
   --radius-md: 16px;
   --radius-lg: 20px;
 
-  --shadow-soft: 0 1px 2px rgba(28, 25, 23, 0.06), 0 4px 12px rgba(28, 25, 23, 0.05);
+  --shadow-soft:
+    0 1px 2px rgba(28, 25, 23, 0.06), 0 4px 12px rgba(28, 25, 23, 0.05);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.1), 0 16px 40px rgba(0, 0, 0, 0.22);
 
   --font: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -92,12 +93,22 @@ body {
   /* Fundo: brilho laranja + véu escuro por cima da imagem de padrão original */
   background-color: var(--page);
   background-image:
-    radial-gradient(ellipse 70% 100% at 50% 0%, rgba(242, 106, 15, 0.22), transparent 70%),
+    radial-gradient(
+      ellipse 70% 100% at 50% 0%,
+      rgba(242, 106, 15, 0.22),
+      transparent 70%
+    ),
     linear-gradient(rgba(27, 23, 21, 0.62), rgba(27, 23, 21, 0.62)),
     url("../img/imgBackground/Padrao3.png");
   background-repeat: no-repeat, repeat, repeat;
-  background-size: 100% 560px, auto, auto;
-  background-position: top center, 0 0, 0 0;
+  background-size:
+    100% 560px,
+    auto,
+    auto;
+  background-position:
+    top center,
+    0 0,
+    0 0;
 }
 
 h1,
@@ -180,7 +191,9 @@ body:has(#form-login) h1::before {
   background:
     var(--icon-burger) center / 20px no-repeat,
     linear-gradient(140deg, #ffa24a 0%, #f26a0f 50%, #d9480f 100%);
-  box-shadow: 0 6px 16px rgba(242, 106, 15, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow:
+    0 6px 16px rgba(242, 106, 15, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .nav-btn {
@@ -193,7 +206,10 @@ body:has(#form-login) h1::before {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  transition:
+    background-color 0.2s var(--ease),
+    color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
 }
 
 .nav-btn:hover {
@@ -221,7 +237,10 @@ body:has(#form-login) h1::before {
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease);
 }
 
 .nav-btn-logout::before {
@@ -400,13 +419,15 @@ main {
   box-shadow: none;
 }
 
-.status-loja-container:has(#status-atual-texto[style*="green"]) #btn-abrir-loja:hover {
+.status-loja-container:has(#status-atual-texto[style*="green"])
+  #btn-abrir-loja:hover {
   background: var(--success);
   border-color: var(--success);
   color: #fff;
 }
 
-.status-loja-container:has(#status-atual-texto[style*="red"]) #btn-fechar-loja:hover {
+.status-loja-container:has(#status-atual-texto[style*="red"])
+  #btn-fechar-loja:hover {
   background: var(--danger);
   border-color: var(--danger);
   color: #fff;
@@ -431,8 +452,12 @@ main {
   text-align: center;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease),
-    box-shadow 0.2s var(--ease), transform 0.12s var(--ease);
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease),
+    transform 0.12s var(--ease);
 }
 
 .btn:active,
@@ -481,6 +506,24 @@ main {
 
 .btn-perigo:hover {
   background: var(--danger-hover);
+}
+
+/* Contorno laranja: visível, mas abaixo do botão principal na hierarquia */
+.btn-contorno {
+  background: var(--surface);
+  border: 1.5px solid var(--brand);
+  color: var(--brand-ink);
+}
+
+.btn-contorno:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand-hover);
+  color: var(--brand-hover);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .btn-submit {
@@ -550,7 +593,10 @@ textarea {
   color: var(--ink);
   font-size: 0.95rem;
   line-height: 1.4;
-  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), background-color 0.2s var(--ease);
+  transition:
+    border-color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease),
+    background-color 0.2s var(--ease);
 }
 
 input[type="text"]:hover,
@@ -606,7 +652,9 @@ input[type="file"] {
   color: var(--muted);
   font-size: 0.88rem;
   cursor: pointer;
-  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+  transition:
+    border-color 0.2s var(--ease),
+    background-color 0.2s var(--ease);
 }
 
 input[type="file"]:hover {
@@ -645,7 +693,9 @@ input[type="file"]::file-selector-button:hover {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface);
-  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  transition:
+    border-color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
 }
 
 .categoria-section:hover {
@@ -726,7 +776,9 @@ input[type="file"]::file-selector-button:hover {
   opacity: 0.55;
   /* soma com o rotate() do JS: fechado = ∨, aberto = ∧ */
   rotate: 180deg;
-  transition: transform 0.3s var(--ease), opacity 0.2s var(--ease);
+  transition:
+    transform 0.3s var(--ease),
+    opacity 0.2s var(--ease);
   cursor: pointer;
 }
 
@@ -747,6 +799,145 @@ input[type="file"]::file-selector-button:hover {
 
 .tabela-categoria {
   animation: entrar 0.25s var(--ease);
+}
+
+/* Quantidade de itens no cabeçalho da categoria */
+.contador-categoria {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.contador-categoria.vazia {
+  border-style: dashed;
+  border-color: var(--line-strong);
+}
+
+/* Excluir categoria vazia (fica acima da área de clique do acordeão) */
+.btn-excluir-categoria {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--danger-line);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.btn-excluir-categoria::before {
+  content: "";
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  background-color: currentColor;
+  -webkit-mask: var(--icon-trash) center / contain no-repeat;
+  mask: var(--icon-trash) center / contain no-repeat;
+}
+
+.btn-excluir-categoria:hover {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-excluir-categoria:focus-visible {
+  outline: 3px solid var(--brand-ring);
+  outline-offset: 2px;
+}
+
+.btn-excluir-categoria:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Janela "Nova categoria" */
+.dialog-categoria {
+  width: min(440px, calc(100vw - 32px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+
+.dialog-categoria[open] {
+  animation: entrar 0.2s var(--ease);
+}
+
+.dialog-categoria::backdrop {
+  background: rgba(28, 25, 23, 0.55);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.dialog-categoria form {
+  padding: 22px;
+}
+
+.dialog-categoria h3 {
+  margin: 0 0 16px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.dialog-categoria small {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.dialog-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+@media (max-width: 520px) {
+  /* No celular o botão vira só o ícone da lixeira */
+  .btn-excluir-categoria {
+    padding: 6px 10px;
+  }
+
+  .btn-excluir-categoria span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .dialog-acoes {
+    flex-direction: column-reverse;
+  }
+
+  .dialog-acoes .btn {
+    width: 100%;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -920,7 +1111,10 @@ tbody tr:last-child td {
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease),
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease),
     transform 0.12s var(--ease);
 }
 
@@ -966,7 +1160,8 @@ tbody tr:last-child td {
   display: table !important;
 }
 
-#tela-gerenciar:has(#filtro-lanches:not(:placeholder-shown)) .container-category {
+#tela-gerenciar:has(#filtro-lanches:not(:placeholder-shown))
+  .container-category {
   background: var(--brand-soft);
 }
 
@@ -1054,7 +1249,10 @@ tbody tr:last-child td {
   font-size: 0.88rem;
   font-weight: 500;
   user-select: none;
-  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease),
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease),
     box-shadow 0.2s var(--ease);
 }
 
@@ -1066,7 +1264,9 @@ tbody tr:last-child td {
   border: 1.5px solid #c9bfb5;
   border-radius: 6px;
   background: #fff center / 12px no-repeat;
-  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease);
 }
 
 .category-option:hover label {
@@ -1160,7 +1360,9 @@ tbody tr:last-child td {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface-2);
-  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease);
 }
 
 .form-group:has(> .checkbox-group) .checkbox-group {
@@ -1422,10 +1624,13 @@ body:has(#form-login) h1::before {
     font-size: 0.8rem;
     line-height: 1.25;
     white-space: normal;
+    margin-left: 20px;
+    font-weight: bold;
   }
 
   .nav-btn-logout {
     padding: 8px 12px;
+    margin-inline: 40px;
   }
 
   main {

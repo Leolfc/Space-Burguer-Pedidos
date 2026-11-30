@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./style/rodape.css" />
     <link rel="stylesheet" href="./style/estiloImg.css" />
     <link rel="stylesheet" href="./style/observacao.css" />
+    <link rel="stylesheet" href="./style/abasCategorias.css" />
     <link
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap"
       rel="stylesheet"
@@ -102,8 +103,12 @@
       <div class="container">
        
         <div class="menu-container">
+          <!-- Botões das categorias: preenchidos pelo abasCategorias.js -->
+          <div class="abas-categorias">
+            <div class="abas-trilho" role="tablist" aria-label="Categorias do cardápio"></div>
+          </div>
           <form id="pedidoForm">
-            <section id="space">
+            <section id="space" data-aba="Space">
               <h2>Space Burguer´s (160 a 200 gramas)</h2>
               <div class="item-container">
                 <div
@@ -649,7 +654,7 @@
               </div>
             </section>
             <!-- *Seção de Smahs burguers -->
-            <section id="smash">
+            <section id="smash" data-aba="Smash">
               <h2>Smash Burguer's (95 gramas)</h2>
               <div class="item-container">
                 <div
@@ -1913,6 +1918,7 @@
     </main>
 
     <script type="module" src="script_final.js" defer></script>
+    <script src="abasCategorias.js" defer></script>
 
     <button
       id="btn-ir-carrinho"

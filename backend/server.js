@@ -189,6 +189,8 @@ app.post("/login", async (req, res) => {
   try {
     const { email, senha } = req.body;
 
+   
+
     if (!email || !senha) {
       return res
         .status(400)
@@ -470,6 +472,10 @@ app.delete("/adicionais/:id", requireAdmin, async (req, res) => {
 });
 
 // CATEGORIAS (persistidas)
+// Categorias fixas do site (e o id "combos" da seção de combos no index.html).
+// Uma categoria extra com um desses valores sobrescreveria a seção fixa no site.
+const CATEGORIAS_RESERVADAS = ["space", "smash", "combo", "combos", "porcoes", "bebidas"];
+
 app.get("/categorias", async (_req, res) => {
   try {
     const categorias = await prisma.categoria.findMany({
@@ -489,6 +495,9 @@ app.post("/categorias", requireAdmin, async (req, res) => {
       return res
         .status(400)
         .json({ message: "Valor e label são obrigatórios." });
+
+    if (CATEGORIAS_RESERVADAS.includes(valor))
+      return res.status(409).json({ message: "Categoria já existe." });
 
     const existente = await prisma.categoria
       .findUnique({ where: { valor } })
@@ -511,6 +520,15 @@ app.delete("/categorias/:valor", requireAdmin, async (req, res) => {
     const cat = await prisma.categoria.findUnique({ where: { valor } });
     if (!cat)
       return res.status(404).json({ message: "Categoria não encontrada." });
+
+    // Só exclui categoria vazia: um item com categoria apagada some do site
+    const itensNaCategoria = await prisma.item.count({
+      where: { categoria: { has: valor } },
+    });
+    if (itensNaCategoria > 0)
+      return res.status(409).json({
+        message: `A categoria ainda tem ${itensNaCategoria} item(ns). Exclua os itens ou tire-os dessa categoria antes.`,
+      });
 
     const deletada = await prisma.categoria.delete({ where: { id: cat.id } });
     return res.status(200).json(deletada);

@@ -48,12 +48,28 @@ document.addEventListener("DOMContentLoaded", async () => {
   const inputNovaCategoria = document.getElementById("nova-categoria");
   const btnAddCategoria = document.getElementById("btn-add-categoria");
    const btnRemoveCategoria = document.getElementById("btn-remove-categoria");
+  const btnAbrirCategoria = document.getElementById("btn-abrir-categoria");
+  const dialogCategoria = document.getElementById("dialog-categoria");
+  const formNovaCategoria = document.getElementById("form-nova-categoria");
+  const inputNomeCategoria = document.getElementById("nome-nova-categoria");
+  const btnCancelarCategoria = document.getElementById("btn-cancelar-categoria");
+  const btnSalvarCategoria = document.getElementById("btn-salvar-categoria");
   let idEmEdicao = null;
   let adicionalEmEdicao = null;
 
   const STORAGE_CATEGORIAS = "categoriasExtras";
   const categoriasFixas = ["space", "smash", "combo", "porcoes", "bebidas"];
-  
+  // "combos" é o id da seção de combos no site: uma categoria com esse nome a sobrescreveria
+  const categoriasReservadas = [...categoriasFixas, "combos"];
+  const GRUPO_SEM_CATEGORIA = "__sem-categoria";
+
+  function escaparHtml(texto) {
+    return String(texto ?? "").replace(
+      /[&<>"']/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
+    );
+  }
+
   // --- 2. FUNÇÕES ---
 
   // Cria um slug seguro para usar como value do checkbox
@@ -88,52 +104,58 @@ document.addEventListener("DOMContentLoaded", async () => {
   function salvarCategoriasExtras(extras) {
     localStorage.setItem(STORAGE_CATEGORIAS, JSON.stringify(extras));
   }
-  async function carregarCategoriasExtras() {
-    // tenta buscar no servidor primeiro
+  // Busca as categorias extras no servidor (e atualiza o cache local).
+  // Se o servidor falhar, usa o cache do localStorage.
+  async function buscarCategoriasExtras() {
     try {
-      const resp = await fetch(`${API_BASE}/categorias?t=${Date.now()}`);
+      const resp = await fetch(`${API_BASE}/categorias?t=${Date.now()}`, {
+        cache: "no-store",
+      });
       if (resp.ok) {
         const data = await resp.json();
-        // salva em localStorage como cache
-        salvarCategoriasExtras(data.map((c) => ({ valor: c.valor, label: c.label })));
-        data.forEach((cat) => {
-          criarCheckboxCategoria(cat.valor, cat.label);
-        });
-        return;
+        const extras = data.map((c) => ({ valor: c.valor, label: c.label }));
+        salvarCategoriasExtras(extras);
+        return extras;
       }
     } catch (error) {
       // falha ao buscar no servidor, cai para o cache local
     }
 
-    // fallback: usar localStorage
     try {
-      const extras = JSON.parse(localStorage.getItem(STORAGE_CATEGORIAS)) || [];
-      extras.forEach((cat) => {
-        if (!cat) return;
+      const cache = JSON.parse(localStorage.getItem(STORAGE_CATEGORIAS)) || [];
+      return cache.filter(Boolean).map((cat) => {
         if (typeof cat === "object") {
           const valor = cat.valor || slugCategoria(String(cat.label || ""));
-          const label = cat.label || valor;
-          criarCheckboxCategoria(valor, label);
-        } else if (typeof cat === "string") {
-          const valor = slugCategoria(cat);
-          criarCheckboxCategoria(valor, cat);
+          return { valor, label: cat.label || valor };
         }
+        return { valor: slugCategoria(String(cat)), label: String(cat) };
       });
-    } catch (_) {}
+    } catch (_) {
+      return [];
+    }
   }
 
+  async function carregarCategoriasExtras() {
+    const extras = await buscarCategoriasExtras();
+    extras.forEach((cat) => criarCheckboxCategoria(cat.valor, cat.label));
+  }
+
+  // Retorna { ok: true } ou { ok: false, mensagem } (mensagem vinda do servidor quando houver)
   async function removerCategoriaPorValor(valor) {
-    if (!valor) return false;
+    if (!valor) return { ok: false, mensagem: "Categoria inválida." };
     // Não permite remover categorias fixas
     if (categoriasFixas.includes(valor)) {
-      alert("Não é possível remover uma categoria fixa.");
-      return false;
+      return { ok: false, mensagem: "Não é possível remover uma categoria fixa." };
     }
 
     try {
       const resp = await fetch(`${API_BASE}/categorias/${encodeURIComponent(valor)}`, { method: "DELETE" });
       if (!resp.ok) {
-        return false;
+        const erro = await resp.json().catch(() => ({}));
+        return {
+          ok: false,
+          mensagem: erro.message || "Categoria não encontrada ou não pode ser removida.",
+        };
       }
       // remove do DOM se presente
       const input = listaCategorias.querySelector(`input[name="categoria"][value="${valor}"]`);
@@ -147,25 +169,29 @@ document.addEventListener("DOMContentLoaded", async () => {
         return v !== valor;
       });
       salvarCategoriasExtras(novos);
-      return true;
+      return { ok: true };
     } catch (error) {
       console.error("Erro ao remover categoria:", error);
-      return false;
+      return { ok: false, mensagem: "Erro de conexão ao remover a categoria." };
     }
   }
 
+  // Retorna true se a categoria foi criada
   async function adicionarCategoriaExtra(nome) {
     const label = nome.trim();
     if (!label) {
       alert("Informe um nome para a categoria.");
-      return;
+      return false;
     }
     const valor = slugCategoria(label);
 
-    // evita duplicados
-    if (listaCategorias.querySelector(`input[value="${valor}"]`)) {
+    // evita duplicados (inclusive as fixas e o id "combos" do site)
+    if (
+      categoriasReservadas.includes(valor) ||
+      listaCategorias.querySelector(`input[value="${CSS.escape(valor)}"]`)
+    ) {
       alert("Essa categoria já existe.");
-      return;
+      return false;
     }
 
     // cria no servidor
@@ -187,14 +213,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       salvarCategoriasExtras(extras);
     } catch (error) {
       alert(`Erro ao salvar categoria: ${error.message}`);
-      return;
+      return false;
     }
 
-    // limpa e foca
-    if (inputNovaCategoria) {
-      inputNovaCategoria.value = "";
-      inputNovaCategoria.focus();
-    }
+    // mostra a nova categoria (vazia) na tela Gerenciar Cardápio
+    carregarLanches();
+    return true;
   }
 
   // Garante que categorias de um lanche sejam exibidas nos checkboxes
@@ -269,10 +293,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   async function carregarLanches() {
     
     try {
-      const response = await fetch(
-        `${API_BASE}/buscar/hamburguers?t=${Date.now()}`,
-        { cache: "no-store" }
-      );
+      // Categorias vêm do servidor (não só do cache), para refletir criações/exclusões
+      const [response, extras] = await Promise.all([
+        fetch(`${API_BASE}/buscar/hamburguers?t=${Date.now()}`, {
+          cache: "no-store",
+        }),
+        buscarCategoriasExtras(),
+      ]);
       if (!response.ok) throw new Error("Falha ao buscar lanches.");
 
       const lanches = await response.json();
@@ -287,46 +314,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         porcoes: { label: "Porções", aliases: ["porcoes"] },
       };
 
-      // Ler categorias extras salvas e acrescentar como grupos
-      const extrasSalvas = JSON.parse(localStorage.getItem(STORAGE_CATEGORIAS)) || [];
-      extrasSalvas.forEach((cat) => {
-        if (!cat) return;
-        const valor = typeof cat === "object" ? cat.valor : slugCategoria(String(cat));
-        const label = typeof cat === "object" ? cat.label : String(cat);
+      // Categorias extras (criadas no painel) podem ser excluídas quando vazias
+      extras.forEach(({ valor, label }) => {
         if (!valor || grupos[valor]) return; // evita sobrepor grupos fixos
-        grupos[valor] = { label, aliases: [valor] };
+        grupos[valor] = { label, aliases: [valor], extra: true };
       });
 
-      // Criar seções (tabela) para cada grupo e uma seção "Outros"
-      const sectionTbodyMap = {};
-      Object.keys(grupos).forEach((key) => {
-        const section = document.createElement("section");
-        section.className = "categoria-section";
-        section.innerHTML = `
-        <div class="container-category">
-          <button class="btn-toggle-categoria" data-categoria="${key}" type="button">
-            <img class="setaCima" src="../img/icons/setaCima.png" alt="Toggle categoria">
-          </button>
-          <h3>${grupos[key].label}</h3>
-        </div>
-          
-          <table class="tabela-categoria" data-tabela-categoria="${key}" style="display: none;">
-            <thead>
-              <tr><th>Imagem</th><th>Nome</th><th>Preço</th><th>Categorias</th><th>Status</th><th>Ações</th></tr>
-            </thead>
-            <tbody data-categoria="${key}"></tbody>
-          </table>
-        `;
-        tabelaCorpo.appendChild(section);
-        sectionTbodyMap[key] = section.querySelector('tbody');
-       
-      });
 
-      // Garante seção 'outros' para itens sem categoria conhecida
-      
-    
-
-      
       function criarLinha(lanche) {
         const tr = document.createElement("tr");
         const precoFormatado = `R$ ${parseFloat(lanche.preco)
@@ -378,7 +372,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         return tr;
       }
 
-      // Distribuir lanches entre as seções com base nas categorias
+      // Distribuir lanches entre os grupos com base nas categorias
+      const itensPorGrupo = {};
+      Object.keys(grupos).forEach((key) => (itensPorGrupo[key] = []));
+
       lanches.forEach((lanche) => {
         const categorias = Array.isArray(lanche.categoria)
           ? lanche.categoria
@@ -390,27 +387,64 @@ document.addEventListener("DOMContentLoaded", async () => {
           const aliases = grupos[key].aliases || [];
           const pertence = aliases.some((alias) => categorias.includes(alias));
           if (pertence) {
-            const tr = criarLinha(lanche);
-            sectionTbodyMap[key].appendChild(tr);
+            itensPorGrupo[key].push(lanche);
             colocado = true;
           }
         });
 
-        // Se não foi colocado em nenhuma seção específica, joga em 'outros'
+        // Categoria desconhecida: vai para "Sem categoria" (criado só se precisar)
         if (!colocado) {
-          const tr = criarLinha(lanche);
-          sectionTbodyMap.outros.appendChild(tr);
+          if (!grupos[GRUPO_SEM_CATEGORIA]) {
+            grupos[GRUPO_SEM_CATEGORIA] = { label: "Sem categoria", aliases: [] };
+            itensPorGrupo[GRUPO_SEM_CATEGORIA] = [];
+          }
+          itensPorGrupo[GRUPO_SEM_CATEGORIA].push(lanche);
         }
       });
 
-      
-      Object.keys(sectionTbodyMap).forEach((key) => {
-        const tbody = sectionTbodyMap[key];
-        if (!tbody.querySelector("tr")) {
+      // Criar uma seção (tabela) para cada grupo
+      Object.keys(grupos).forEach((key) => {
+        const grupo = grupos[key];
+        const itens = itensPorGrupo[key];
+        const quantidade =
+          itens.length === 0
+            ? "Vazia"
+            : `${itens.length} ${itens.length === 1 ? "item" : "itens"}`;
+        const botaoExcluir =
+          grupo.extra && itens.length === 0
+            ? `<button type="button" class="btn-excluir-categoria" data-valor="${escaparHtml(key)}" data-label="${escaparHtml(grupo.label)}" title="Excluir categoria" aria-label="Excluir categoria ${escaparHtml(grupo.label)}">
+                 <span>Excluir categoria</span>
+               </button>`
+            : "";
+
+        const section = document.createElement("section");
+        section.className = "categoria-section";
+        section.innerHTML = `
+        <div class="container-category">
+          <button class="btn-toggle-categoria" data-categoria="${escaparHtml(key)}" type="button">
+            <img class="setaCima" src="../img/icons/setaCima.png" alt="Toggle categoria">
+          </button>
+          <h3>${escaparHtml(grupo.label)}</h3>
+          <span class="contador-categoria${itens.length === 0 ? " vazia" : ""}">${quantidade}</span>
+          ${botaoExcluir}
+        </div>
+
+          <table class="tabela-categoria" data-tabela-categoria="${escaparHtml(key)}" style="display: none;">
+            <thead>
+              <tr><th>Imagem</th><th>Nome</th><th>Preço</th><th>Categorias</th><th>Status</th><th>Ações</th></tr>
+            </thead>
+            <tbody data-categoria="${escaparHtml(key)}"></tbody>
+          </table>
+        `;
+
+        const tbody = section.querySelector("tbody");
+        itens.forEach((lanche) => tbody.appendChild(criarLinha(lanche)));
+        if (itens.length === 0) {
           const tr = document.createElement("tr");
           tr.innerHTML = `<td colspan="6" style="opacity:0.7">Nenhum item nesta categoria.</td>`;
           tbody.appendChild(tr);
         }
+        tabelaCorpo.appendChild(section);
       });
 
       // Adicionar funcionalidade de toggle para esconder/mostrar categorias
@@ -573,11 +607,46 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  // Adicionar nova categoria dinamicamente
+  // Adicionar nova categoria dinamicamente (campo dentro do formulário de lanche)
+  async function adicionarCategoriaDoFormulario() {
+    if (!inputNovaCategoria) return;
+    if (await adicionarCategoriaExtra(inputNovaCategoria.value)) {
+      inputNovaCategoria.value = "";
+      inputNovaCategoria.focus();
+    }
+  }
+
   if (btnAddCategoria) {
-    btnAddCategoria.addEventListener("click", () => {
-      if (!inputNovaCategoria) return;
-      adicionarCategoriaExtra(inputNovaCategoria.value);
+    btnAddCategoria.addEventListener("click", adicionarCategoriaDoFormulario);
+  }
+
+  // Botão "+ Adicionar Categoria" da tela Gerenciar Cardápio (abre a janela)
+  if (btnAbrirCategoria && dialogCategoria) {
+    btnAbrirCategoria.addEventListener("click", () => {
+      formNovaCategoria.reset();
+      dialogCategoria.showModal();
+      inputNomeCategoria.focus();
+    });
+
+    btnCancelarCategoria.addEventListener("click", () => dialogCategoria.close());
+
+    // Clique fora da janela (no fundo escuro) fecha
+    dialogCategoria.addEventListener("click", (event) => {
+      if (event.target === dialogCategoria) dialogCategoria.close();
+    });
+
+    formNovaCategoria.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const nome = inputNomeCategoria.value.trim();
+      btnSalvarCategoria.disabled = true;
+      const criada = await adicionarCategoriaExtra(nome);
+      btnSalvarCategoria.disabled = false;
+      if (criada) {
+        dialogCategoria.close();
+        alert(`Categoria "${nome}" criada! Ela aparece no site assim que tiver um item.`);
+      } else {
+        inputNomeCategoria.focus();
+      }
     });
   }
 
@@ -588,11 +657,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (nome) {
         const valor = slugCategoria(nome);
         if (!confirm(`Confirma remoção da categoria "${nome}"?`)) return;
-        if (await removerCategoriaPorValor(valor)) {
+        const resultado = await removerCategoriaPorValor(valor);
+        if (resultado.ok) {
           alert("Categoria removida.");
           inputNovaCategoria.value = "";
+          carregarLanches();
         } else {
-          alert("Categoria não encontrada ou não pode ser removida.");
+          alert(resultado.mensagem);
         }
         return;
       }
@@ -607,21 +678,29 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
       if (!confirm(`Confirma remoção de ${checked.length} categoria(s)?`)) return;
       let removed = 0;
+      const falhas = [];
       for (const cb of checked) {
         const val = cb.value;
         if (categoriasFixas.includes(val)) continue;
-        if (await removerCategoriaPorValor(val)) {
+        const resultado = await removerCategoriaPorValor(val);
+        if (resultado.ok) {
           removed++;
+        } else {
+          falhas.push(`${val}: ${resultado.mensagem}`);
         }
       }
-      alert(`${removed} categoria(s) removida(s).`);
+      alert(
+        `${removed} categoria(s) removida(s).` +
+          (falhas.length ? `\n\nNão removidas:\n${falhas.join("\n")}` : "")
+      );
+      if (removed) carregarLanches();
     });
   }
 
   if (inputNovaCategoria) {
     inputNovaCategoria.addEventListener("keyup", (e) => {
       if (e.key === "Enter") {
-        adicionarCategoriaExtra(inputNovaCategoria.value);
+        adicionarCategoriaDoFormulario();
       }
     });
   }
@@ -742,6 +821,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     tabelaCorpo.addEventListener("click", async (event) => {
       const target = event.target;
       const id = target.dataset.id;
+
+      // Excluir categoria vazia (botão no cabeçalho da categoria)
+      const btnExcluirCategoria = target.closest(".btn-excluir-categoria");
+      if (btnExcluirCategoria) {
+        const { valor, label } = btnExcluirCategoria.dataset;
+        if (!confirm(`Excluir a categoria "${label}"?\n\nEla não tem nenhum item e vai sumir do cardápio.`)) return;
+        btnExcluirCategoria.disabled = true;
+        const resultado = await removerCategoriaPorValor(valor);
+        if (resultado.ok) {
+          alert("Categoria excluída com sucesso!");
+        } else {
+          alert(resultado.mensagem);
+        }
+        carregarLanches();
+        return;
+      }
 
       if (target.classList.contains("btn-deletar")) {
         if (confirm("Você tem certeza que deseja deletar este lanche?")) {

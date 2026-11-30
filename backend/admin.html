@@ -12,7 +12,9 @@
     <div class="painel-container">
       <header>
         <nav>
-          <h1>Painel de Controle</h1>
+          <h1>Painel de Controle</h1>d
+       
+        </div>
           <button id="btn-mostrar-gerenciar" class="nav-btn active">
             Gerenciar Cardápio
           </button>
@@ -56,6 +58,9 @@
                   placeholder="Buscar por nome..."
                 />
               </div>
+              <button id="btn-abrir-categoria" class="btn btn-contorno" type="button">
+                + Adicionar Categoria
+              </button>
               <button id="btn-abrir-adicionar" class="btn btn-primario">
                 + Novo Item
               </button>
@@ -221,6 +226,32 @@
         </div>
       </main>
     </div>
+
+    <!-- Janela "Adicionar Categoria" (aberta pelo botão da tela Gerenciar Cardápio) -->
+    <dialog id="dialog-categoria" class="dialog-categoria" aria-labelledby="dialog-categoria-titulo">
+      <form id="form-nova-categoria" method="dialog">
+        <h3 id="dialog-categoria-titulo">Nova categoria</h3>
+        <div class="form-group">
+          <label for="nome-nova-categoria">Nome da categoria</label>
+          <input
+            type="text"
+            id="nome-nova-categoria"
+            placeholder="Ex: Sobremesas"
+            autocomplete="off"
+            required
+          />
+          <small>Ela aparece no site assim que tiver pelo menos um item.</small>
+        </div>
+        <div class="dialog-acoes">
+          <button type="button" id="btn-cancelar-categoria" class="btn btn-secundario">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-salvar-categoria" class="btn btn-primario">
+            Criar categoria
+          </button>
+        </div>
+      </form>
+    </dialog>
 
     <script src="/painel/admin.js" defer></script>
   </body>

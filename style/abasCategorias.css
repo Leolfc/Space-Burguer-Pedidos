@@ -1,0 +1,331 @@
+/* ==========================================================================
+   Abas de categorias + cards lado a lado no celular
+   (carregado por último no index.html para sobrescrever os estilos antigos)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Barra de abas (gruda no topo ao rolar)
+   -------------------------------------------------------------------------- */
+.abas-categorias {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: 0 0 18px;
+  padding: 10px 0;
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+/* Fundo só aparece quando a barra está grudada no topo (classe posta pelo JS) */
+.abas-categorias.grudada {
+  background-color: color-mix(in srgb, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 20px -18px rgba(70, 35, 10, 0.5);
+}
+
+/* Sem abas montadas (JS ainda não rodou ou falhou): não ocupa espaço */
+.abas-categorias:has(.abas-trilho:empty) {
+  display: none;
+}
+
+.abas-trilho {
+  display: flex;
+  gap: 8px;
+  padding: 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.abas-trilho::-webkit-scrollbar {
+  display: none;
+}
+
+/* Esmaece a borda quando há mais abas escondidas para rolar */
+.abas-trilho.mais-a-direita {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+
+.abas-trilho.mais-a-esquerda {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+
+.abas-trilho.mais-a-esquerda.mais-a-direita {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+
+.aba {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px 0 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-soft);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  transition:
+    transform 0.2s var(--ease-spring),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.aba-icone {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+@media (hover: hover) {
+  .aba:hover {
+    border-color: rgba(255, 107, 1, 0.45);
+    color: var(--brand-deep);
+    transform: translateY(-1px);
+  }
+}
+
+.aba:active {
+  transform: scale(0.96);
+}
+
+.aba[aria-selected="true"] {
+  border-color: transparent;
+  background: var(--grad-fire);
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    0 10px 20px -10px rgba(240, 80, 20, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Durante uma busca com resultados nenhuma aba fica destacada
+   (os resultados de todas as categorias aparecem juntos) */
+.menu-container:has(.item.destaque) .aba[aria-selected="true"] {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text-soft);
+  text-shadow: none;
+  box-shadow: var(--shadow-sm);
+}
+
+/* --------------------------------------------------------------------------
+   2. Uma seção por vez
+   !important porque o script_final.js coloca display inline nas seções.
+   -------------------------------------------------------------------------- */
+.menu-container.com-abas:not(:has(.item.destaque)) #pedidoForm > section:not(.aba-ativa) {
+  display: none !important;
+}
+
+.menu-container.com-abas #pedidoForm > section.aba-ativa {
+  animation: abaSurge 0.3s var(--ease-out);
+}
+
+@keyframes abaSurge {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. Celular: abas em "blocos" (ícone em cima) e 2 cards por linha
+   -------------------------------------------------------------------------- */
+@media (max-width: 576px) {
+  .abas-categorias {
+    margin: 0 -12px 14px;
+    padding: 8px 12px;
+  }
+
+  .abas-trilho {
+    gap: 6px;
+  }
+
+  .aba {
+    flex: 1 0 56px;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 58px;
+    padding: 6px 4px;
+    border-radius: 16px;
+    font-size: 0.8rem;
+  }
+
+  .aba-icone {
+    font-size: 1.3rem;
+  }
+
+  /* Cards lado a lado */
+  .item-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .item-container + .item-container {
+    margin-top: 10px;
+  }
+
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr auto;
+    grid-template-areas:
+      "media"
+      "box"
+      "name"
+      "price"
+      "desc"
+      "actions";
+    column-gap: 0;
+    padding: 8px 8px 10px;
+    border-radius: 18px;
+  }
+
+  .item-info > img,
+  .imgBurguer,
+  .imgBebida {
+    aspect-ratio: 1 / 1;
+    margin: 0 0 10px;
+    border-radius: 12px;
+  }
+
+  .item[data-tipo="bebida"] .item-info > img {
+    padding: 8px;
+  }
+
+  .item:not(:has(.item-info > img)) .item-info::before {
+    margin: 0 0 10px;
+    border-radius: 12px;
+    font-size: 2.6rem;
+  }
+
+  /* Selo volta a ficar sobre a foto, em tamanho menor */
+  .item_novo,
+  .item__maiorDaCasa {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    grid-area: auto;
+    max-width: calc(100% - 28px);
+    margin: 0;
+    padding: 4px 8px 4px 6px;
+    font-size: 0.56rem;
+    letter-spacing: 0.06em;
+  }
+
+  .item_novo::before,
+  .item__maiorDaCasa::before {
+    font-size: 0.7rem;
+  }
+
+  .item-name {
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .item-price,
+  .preco-promocional {
+    justify-self: start;
+    margin: 6px 0 0;
+  }
+
+  .preco-promocional {
+    align-items: flex-start;
+  }
+
+  .item-price {
+    padding: 2px 9px;
+    font-size: 0.95rem;
+  }
+
+  .item-desc {
+    margin-top: 6px;
+    font-size: 0.76rem;
+    line-height: 1.42;
+  }
+
+  .span-box {
+    margin: 0 0 8px;
+    padding: 6px 8px;
+    font-size: 0.7rem;
+  }
+
+  /* Carimbo "Indisponível"/"Em breve" no centro da foto quadrada */
+  .item.indisponivel::after,
+  .item.embreve::after {
+    top: calc(8px + 50cqw);
+    padding: 7px 10px;
+    font-size: 0.66rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. Botões em cards estreitos no celular (o card é um container: .item)
+   -------------------------------------------------------------------------- */
+@media (max-width: 576px) {
+  @container (max-width: 230px) {
+    .item-actions {
+      grid-template-columns: 38px auto minmax(0, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .btn-decrease,
+    .btn-increase,
+    .btn-perso {
+      height: 38px;
+      padding: 0 6px;
+      border-radius: 12px;
+      gap: 3px;
+      font-size: 0.8rem;
+    }
+
+    /* "Remover" vira só o "−" (o texto continua lá para leitores de tela) */
+    .btn-decrease {
+      gap: 0;
+      padding: 0;
+      font-size: 0;
+    }
+
+    .btn-decrease::before {
+      font-size: 1.25rem;
+    }
+
+    .btn-increase::before,
+    .btn-perso::before {
+      font-size: 1rem;
+    }
+
+    .item-qty {
+      min-width: 28px;
+      height: 28px;
+      padding: 0 4px;
+      font-size: 0.92rem;
+    }
+  }
+
+  /* Celulares bem estreitos: tira o "+" para caber "Adicionar" */
+  @container (max-width: 160px) {
+    .btn-increase::before,
+    .btn-perso::before {
+      display: none;
+    }
+  }
+}

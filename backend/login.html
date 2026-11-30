@@ -96,6 +96,8 @@ position: sticky;
 
     <script >
       // Função para mostrar/ocultar senha
+      
+
       const toggleSenha = document.getElementById("toggleSenha");
       const inputSenha = document.getElementById("senha");
       
@@ -135,7 +137,8 @@ position: sticky;
             );
        
             if (response.ok) {
-         
+            
+              
               // Limpa os campos após login bem-sucedido
               document.getElementById("email").value = "";
               document.getElementById("senha").value = "";
