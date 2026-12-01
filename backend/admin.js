@@ -39,10 +39,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   const btnFecharLoja = document.getElementById("btn-fechar-loja");
   const tabelaAdicionais = document.getElementById("tabela-adicionais-corpo");
   const formAdicional = document.getElementById("form-adicional");
-  const tituloFormAdicional = document.getElementById("titulo-form-adicional");
-  const btnCancelarAdicional = document.getElementById(
-    "btn-cancelar-adicional"
-  );
   const btnNovoAdicional = document.getElementById("btn-novo-adicional");
   const listaCategorias = document.getElementById("lista-categorias");
   const inputNovaCategoria = document.getElementById("nova-categoria");
@@ -55,7 +51,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   const btnCancelarCategoria = document.getElementById("btn-cancelar-categoria");
   const btnSalvarCategoria = document.getElementById("btn-salvar-categoria");
   let idEmEdicao = null;
-  let adicionalEmEdicao = null;
 
   const STORAGE_CATEGORIAS = "categoriasExtras";
   const categoriasFixas = ["space", "smash", "combo", "porcoes", "bebidas"];
@@ -517,12 +512,107 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  function sairDoModoEdicaoAdicional() {
-    adicionalEmEdicao = null;
-    tituloFormAdicional.textContent = "Adicionar adicional";
-    btnCancelarAdicional.style.display = "none";
+  function limparFormularioAdicional() {
     if (formAdicional) {
       formAdicional.reset();
+    }
+  }
+
+  // No celular o formulário de novo adicional fica abaixo da lista inteira (1 coluna):
+  // sem rolar até ele, "+ Novo Adicional" mexe no formulário fora da tela e parece que
+  // nada aconteceu. "nearest" não rola quando ele já está visível (desktop).
+  function mostrarFormularioAdicional() {
+    if (!formAdicional) return;
+    const caixa = formAdicional.closest(".adicionais-formulario") || formAdicional;
+    const semAnimacao = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    caixa.scrollIntoView({ behavior: semAnimacao ? "auto" : "smooth", block: "nearest" });
+    document.getElementById("adicional-nome").focus({ preventScroll: true });
+  }
+
+  function formatarPreco(valor) {
+    return `R$ ${parseFloat(valor).toFixed(2).replace(".", ",")}`;
+  }
+
+  // Linha do adicional no modo normal: nome, preço e Editar/Deletar
+  function preencherLinhaAdicional(tr, adicional) {
+    tr.classList.remove("editando");
+    tr.dataset.id = adicional.id;
+    tr.dataset.nome = adicional.nome;
+    tr.dataset.preco = adicional.preco;
+    tr.innerHTML = `
+      <td>${escaparHtml(adicional.nome)}</td>
+      <td>${formatarPreco(adicional.preco)}</td>
+      <td class="acoes">
+        <button type="button" class="btn-editar">Editar</button>
+        <button type="button" class="btn-deletar">Deletar</button>
+      </td>
+    `;
+  }
+
+  // "Editar" troca o nome e o preço da própria linha por campos editáveis
+  function abrirEdicaoAdicional(tr) {
+    tr.classList.remove("salvo");
+    tr.classList.add("editando");
+    tr.innerHTML = `
+      <td>
+        <input type="text" class="input-edicao" name="nome" aria-label="Nome do adicional" required />
+      </td>
+      <td>
+        <div class="campo-preco">
+          <span aria-hidden="true">R$</span>
+          <input type="number" class="input-edicao" name="preco" aria-label="Preço do adicional" step="0.01" min="0" required />
+        </div>
+      </td>
+      <td class="acoes">
+        <button type="button" class="btn-salvar">Salvar</button>
+        <button type="button" class="btn-cancelar">Cancelar</button>
+      </td>
+    `;
+    const inputNome = tr.querySelector('input[name="nome"]');
+    inputNome.value = tr.dataset.nome;
+    tr.querySelector('input[name="preco"]').value = tr.dataset.preco;
+    inputNome.focus();
+  }
+
+  function cancelarEdicaoAdicional(tr) {
+    const { id, nome, preco } = tr.dataset;
+    preencherLinhaAdicional(tr, { id, nome, preco });
+    tr.querySelector(".btn-editar").focus({ preventScroll: true });
+  }
+
+  async function salvarEdicaoAdicional(tr) {
+    const inputNome = tr.querySelector('input[name="nome"]');
+    const inputPreco = tr.querySelector('input[name="preco"]');
+    inputNome.value = inputNome.value.trim();
+    // Campo vazio ou preço inválido: o navegador mostra o aviso no próprio campo
+    if (!inputNome.reportValidity() || !inputPreco.reportValidity()) return;
+
+    const controles = tr.querySelectorAll("input, button");
+    const btnSalvar = tr.querySelector(".btn-salvar");
+    controles.forEach((el) => (el.disabled = true));
+    btnSalvar.textContent = "Salvando...";
+
+    try {
+      const response = await fetch(`${API_BASE}/adicionais/${tr.dataset.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nome: inputNome.value,
+          preco: Number(inputPreco.value),
+        }),
+      });
+      if (!response.ok) {
+        const erro = await response.json().catch(() => ({}));
+        throw new Error(erro.message || "Falha ao salvar adicional.");
+      }
+      preencherLinhaAdicional(tr, await response.json());
+      tr.classList.add("salvo"); // a linha pisca em verde (CSS)
+      tr.querySelector(".btn-editar").focus({ preventScroll: true });
+    } catch (error) {
+      alert(`Erro: ${error.message}`);
+      controles.forEach((el) => (el.disabled = false));
+      btnSalvar.textContent = "Salvar";
+      inputNome.focus();
     }
   }
 
@@ -546,18 +636,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       adicionais.forEach((adicional) => {
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${adicional.nome}</td>
-          <td>R$ ${parseFloat(adicional.preco)
-            .toFixed(2)
-            .replace(".", ",")}</td>
-          <td class="acoes">
-            <button class="btn-editar" data-id="${adicional.id}">Editar</button>
-            <button class="btn-deletar" data-id="${adicional.id}">Deletar</button>
-          </td>
-        `;
-        tr.dataset.nome = adicional.nome;
-        tr.dataset.preco = adicional.preco;
+        preencherLinhaAdicional(tr, adicional);
         tabelaAdicionais.appendChild(tr);
       });
     } catch (error) {
@@ -582,7 +661,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   btnMostrarAdicionais.addEventListener("click", () => {
-    sairDoModoEdicaoAdicional();
+    limparFormularioAdicional();
     carregarAdicionais();
     mostrarTela("tela-adicionais");
   });
@@ -603,7 +682,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (btnNovoAdicional) {
     btnNovoAdicional.addEventListener("click", () => {
-      sairDoModoEdicaoAdicional();
+      limparFormularioAdicional();
+      mostrarFormularioAdicional();
     });
   }
 
@@ -705,12 +785,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  if (btnCancelarAdicional) {
-    btnCancelarAdicional.addEventListener("click", () => {
-      sairDoModoEdicaoAdicional();
-    });
-  }
-
   if (formAdicionar) {
     formAdicionar.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -790,26 +864,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
       }
 
+      // Este formulário só cria: a edição acontece na própria linha da lista
       const payload = { nome, preco: Number(preco) };
-      const url = adicionalEmEdicao
-        ? `${API_BASE}/adicionais/${adicionalEmEdicao}`
-        : `${API_BASE}/adicionais`;
-      const method = adicionalEmEdicao ? "PUT" : "POST";
 
       try {
-        const response = await fetch(url, {
-          method,
+        const response = await fetch(`${API_BASE}/adicionais`, {
+          method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
         if (!response.ok) {
-          const erro = await response.json();
+          const erro = await response.json().catch(() => ({}));
           throw new Error(erro.message || "Falha ao salvar adicional.");
         }
-        alert(
-          `Adicional ${adicionalEmEdicao ? "atualizado" : "adicionado"}!`
-        );
-        sairDoModoEdicaoAdicional();
+        alert("Adicional adicionado!");
+        limparFormularioAdicional();
         carregarAdicionais();
       } catch (error) {
         alert(`Erro: ${error.message}`);
@@ -874,33 +943,39 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (tabelaAdicionais) {
     tabelaAdicionais.addEventListener("click", async (event) => {
-      const target = event.target;
-      const id = target.dataset.id;
+      const botao = event.target.closest("button");
+      const tr = botao && botao.closest("tr");
+      if (!tr) return;
 
-      if (target.classList.contains("btn-deletar")) {
-        if (confirm("Deseja deletar este adicional?")) {
-          try {
-            const response = await fetch(`${API_BASE}/adicionais/${id}`, {
-              method: "DELETE",
-            });
-            if (!response.ok) throw new Error("Falha ao deletar adicional.");
-            carregarAdicionais();
-          } catch (error) {
-            alert(`Erro: ${error.message}`);
-          }
+      if (botao.classList.contains("btn-editar")) {
+        abrirEdicaoAdicional(tr);
+      } else if (botao.classList.contains("btn-salvar")) {
+        salvarEdicaoAdicional(tr);
+      } else if (botao.classList.contains("btn-cancelar")) {
+        cancelarEdicaoAdicional(tr);
+      } else if (botao.classList.contains("btn-deletar")) {
+        if (!confirm("Deseja deletar este adicional?")) return;
+        try {
+          const response = await fetch(`${API_BASE}/adicionais/${tr.dataset.id}`, {
+            method: "DELETE",
+          });
+          if (!response.ok) throw new Error("Falha ao deletar adicional.");
+          carregarAdicionais();
+        } catch (error) {
+          alert(`Erro: ${error.message}`);
         }
       }
+    });
 
-      if (target.classList.contains("btn-editar")) {
-        const row = target.closest("tr");
-        if (!row) return;
-        adicionalEmEdicao = id;
-        tituloFormAdicional.textContent = "Editar adicional";
-        btnCancelarAdicional.style.display = "inline-block";
-        document.getElementById("adicional-nome").value =
-          row.dataset.nome || "";
-        document.getElementById("adicional-preco").value =
-          row.dataset.preco || "";
+    // Editando na linha: Enter salva, Esc cancela
+    tabelaAdicionais.addEventListener("keydown", (event) => {
+      if (event.isComposing || !event.target.matches("tr.editando input")) return;
+      const tr = event.target.closest("tr");
+      if (event.key === "Enter") {
+        event.preventDefault();
+        salvarEdicaoAdicional(tr);
+      } else if (event.key === "Escape") {
+        cancelarEdicaoAdicional(tr);
       }
     });
   }
