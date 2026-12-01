@@ -146,6 +146,46 @@
   }
 }
 
+/* Deslizar o dedo para trocar de aba (abasCategorias.js): sobre os cards o
+   navegador só cuida da rolagem vertical e do zoom de pinça; o arrasto lateral
+   fica com o JS. Sem isso o Chrome pode entender o arrasto como "voltar página".
+   Com a tela ampliada (.tela-ampliada) o arrasto lateral volta a mover a tela. */
+.menu-container.com-abas:not(.tela-ampliada) #pedidoForm {
+  touch-action: pan-y pinch-zoom;
+}
+
+/* Enquanto a seção está fora do lugar (arrasto, volta ou entrada da nova aba)
+   corta o que passa da lateral da tela. Sem isso o Chrome do celular "alarga"
+   a página e os botões flutuantes (carrinho, voltar ao topo) pulam de lugar.
+   "clip" e não "hidden", para não quebrar a barra de abas grudada no topo. */
+main:has(.menu-container.deslizando) {
+  overflow-x: clip;
+}
+
+/* Na troca por deslize a nova seção entra pelo lado de onde o dedo veio.
+   Durante o arrasto o JS move a seção pela propriedade "translate", que não
+   briga com o "transform" destas animações. */
+.menu-container.com-abas #pedidoForm > section.aba-ativa.entra-pela-direita {
+  --entrada-x: 48px;
+  animation: abaDesliza 0.28s var(--ease-out);
+}
+
+.menu-container.com-abas #pedidoForm > section.aba-ativa.entra-pela-esquerda {
+  --entrada-x: -48px;
+  animation: abaDesliza 0.28s var(--ease-out);
+}
+
+@keyframes abaDesliza {
+  from {
+    opacity: 0;
+    transform: translateX(var(--entrada-x));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 /* --------------------------------------------------------------------------
    3. Celular: abas em "blocos" (ícone em cima) e 2 cards por linha
    -------------------------------------------------------------------------- */

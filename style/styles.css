@@ -114,6 +114,7 @@ video {
   max-width: 680px;
   margin: -30px auto 0;
   padding: 0 16px;
+  
 }
 
 .search-box {
@@ -1626,6 +1627,7 @@ section h2::after {
 
   .item-container + .item-container {
     margin-top: 12px;
+ 
   }
 
   .item {

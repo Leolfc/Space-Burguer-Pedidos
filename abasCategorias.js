@@ -9,6 +9,7 @@
 // - Quem esconde as seções inativas é o CSS (style/abasCategorias.css). Enquanto
 //   existe resultado de busca (.item.destaque), o filtro por aba fica desligado e
 //   a busca continua mostrando resultados de todas as categorias.
+// - No celular também dá para trocar de aba deslizando o dedo sobre os cards.
 (function () {
   const menu = document.querySelector(".menu-container");
   const form = document.getElementById("pedidoForm");
@@ -77,7 +78,12 @@
   function marcarAtiva(id) {
     abaAtiva = id;
     form.querySelectorAll(":scope > section").forEach((secao) => {
-      secao.classList.toggle("aba-ativa", secao.id === id);
+      const ativa = secao.id === id;
+      secao.classList.toggle("aba-ativa", ativa);
+      // A entrada "pela direita/esquerda" é só da troca deslizando o dedo
+      if (!ativa) {
+        secao.classList.remove("entra-pela-direita", "entra-pela-esquerda");
+      }
     });
     trilho.querySelectorAll(".aba").forEach((botao) => {
       const selecionada = botao.dataset.alvo === id;
@@ -179,6 +185,203 @@
     proximo.focus();
     ativarAba(proximo.dataset.alvo, { rolar: false });
   });
+
+  // ---------- Deslizar o dedo para trocar de aba (celular) 
+  const TRAVA_DO_GESTO = 10; // px andados até decidir: horizontal ou vertical?
+  const BORDA_DO_SISTEMA = 24; // px: arrasto que nasce na borda é o "voltar" do celular
+  const DISTANCIA_PARA_TROCAR = 70; // px de arrasto para trocar de aba...
+  const PETELECO_DISTANCIA = 35; // ...ou um arrasto curto,
+  const PETELECO_VELOCIDADE = 0.35; // desde que rápido (px por ms, medido com o dedo já andando)
+  const RESISTENCIA_NA_PONTA = 0.25; // sem aba vizinha, o conteúdo "pesa" e volta
+
+  let gesto = null;
+  let quadroPendente = 0;
+  let timerDeLimpeza = 0;
+
+  // Tela ampliada (zoom de pinça): o dedo serve para mover a parte ampliada
+  function telaAmpliada() {
+    return !!window.visualViewport && window.visualViewport.scale > 1.01;
+  }
+
+  // O CSS deixa o arrasto lateral sobre os cards só para este script
+  // (touch-action); com zoom, a classe devolve esse arrasto ao navegador.
+  function atualizarTelaAmpliada() {
+    menu.classList.toggle("tela-ampliada", telaAmpliada());
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", atualizarTelaAmpliada);
+  }
+  atualizarTelaAmpliada();
+
+  function podeDeslizar() {
+    return (
+      menu.classList.contains("com-abas") &&
+      // Busca com resultado mostra todas as categorias juntas
+      !form.querySelector(".item.destaque") &&
+      !telaAmpliada()
+    );
+  }
+
+  function abaVizinha(passo) {
+    const ids = Array.from(
+      trilho.querySelectorAll(".aba"),
+      (botao) => botao.dataset.alvo
+    );
+    const atual = ids.indexOf(abaAtiva);
+    return (atual !== -1 && ids[atual + passo]) || null;
+  }
+
+  function desenharArrasto() {
+    quadroPendente = 0;
+    if (!gesto || !gesto.arrastando) return;
+    let x = gesto.x - gesto.xInicioArrasto;
+    // Primeira/última aba: não há para onde ir, então o conteúdo resiste
+    if (!(x < 0 ? gesto.proxima : gesto.anterior)) x *= RESISTENCIA_NA_PONTA;
+    gesto.secao.style.translate = `${x}px 0`;
+    gesto.secao.style.opacity = String(
+      1 - Math.min(Math.abs(x) / gesto.largura, 1) * 0.5
+    );
+  }
+
+  // Desfaz o deslocamento do arrasto; com "animar", a seção desliza de volta.
+  // A classe .deslizando (corte lateral no CSS) só sai depois que a volta, ou a
+  // entrada da nova aba, termina.
+  function soltarSecao(secao, animar) {
+    cancelAnimationFrame(quadroPendente);
+    quadroPendente = 0;
+    secao.style.transition = animar
+      ? "translate 0.25s var(--ease-out), opacity 0.25s ease"
+      : "";
+    secao.style.translate = "";
+    secao.style.opacity = "";
+    clearTimeout(timerDeLimpeza);
+    timerDeLimpeza = setTimeout(() => {
+      secao.style.transition = "";
+      menu.classList.remove("deslizando");
+    }, 400);
+  }
+
+  function cancelarGesto() {
+    if (gesto && gesto.arrastando) soltarSecao(gesto.secao, true);
+    gesto = null;
+  }
+
+  form.addEventListener(
+    "touchstart",
+    (evento) => {
+      cancelarGesto();
+      if (evento.touches.length !== 1 || !podeDeslizar()) return;
+      // No campo de observação o arrasto é do texto (cursor, seleção)
+      if (evento.target.closest("input, textarea, select")) return;
+
+      const toque = evento.touches[0];
+      const larguraDaTela = document.documentElement.clientWidth;
+      if (
+        toque.clientX < BORDA_DO_SISTEMA ||
+        toque.clientX > larguraDaTela - BORDA_DO_SISTEMA
+      ) {
+        return;
+      }
+
+      const secao = form.querySelector(":scope > section.aba-ativa");
+      if (!secao) return;
+
+      gesto = {
+        secao,
+        x0: toque.clientX,
+        y0: toque.clientY,
+        x: toque.clientX,
+        arrastando: false,
+        xInicioArrasto: 0,
+        tInicioArrasto: 0,
+        largura: secao.offsetWidth || larguraDaTela,
+        proxima: abaVizinha(1),
+        anterior: abaVizinha(-1),
+      };
+    },
+    { passive: true }
+  );
+
+  form.addEventListener(
+    "touchmove",
+    (evento) => {
+      if (!gesto) return;
+      if (evento.touches.length !== 1) {
+        cancelarGesto(); // segundo dedo = pinça de zoom
+        return;
+      }
+      const toque = evento.touches[0];
+      gesto.x = toque.clientX;
+
+      if (!gesto.arrastando) {
+        const dx = Math.abs(toque.clientX - gesto.x0);
+        const dy = Math.abs(toque.clientY - gesto.y0);
+        if (dx < TRAVA_DO_GESTO && dy < TRAVA_DO_GESTO) return;
+        if (dx < dy * 1.3) {
+          gesto = null; // é rolagem vertical: fica com o navegador
+          return;
+        }
+        gesto.arrastando = true;
+        gesto.xInicioArrasto = toque.clientX; // começa a andar daqui, sem pulo
+        gesto.tInicioArrasto = evento.timeStamp;
+        clearTimeout(timerDeLimpeza);
+        gesto.secao.style.transition = "";
+        menu.classList.add("deslizando");
+      }
+
+      if (!quadroPendente) {
+        quadroPendente = requestAnimationFrame(desenharArrasto);
+      }
+    },
+    { passive: true }
+  );
+
+  // Não é passivo para poder cancelar o clique no fim do arrasto
+  form.addEventListener(
+    "touchend",
+    (evento) => {
+      const g = gesto;
+      gesto = null;
+      if (!g || !g.arrastando) return;
+
+      // Foi arrasto, não toque: o botão onde o dedo começou não é clicado
+      if (evento.cancelable) evento.preventDefault();
+
+      const toque = evento.changedTouches[0];
+      const dx = toque.clientX - g.x0;
+      const dy = toque.clientY - g.y0;
+      const distancia = Math.abs(dx);
+      // Conta só o trecho em movimento: o dedo parado antes de arrastar não pesa
+      const velocidade =
+        Math.abs(toque.clientX - g.xInicioArrasto) /
+        Math.max(1, evento.timeStamp - g.tInicioArrasto);
+      const destino = dx < 0 ? g.proxima : g.anterior;
+      const trocar =
+        destino &&
+        distancia > Math.abs(dy) &&
+        (distancia >= DISTANCIA_PARA_TROCAR ||
+          (distancia >= PETELECO_DISTANCIA &&
+            velocidade >= PETELECO_VELOCIDADE));
+
+      if (!trocar) {
+        soltarSecao(g.secao, true);
+        return;
+      }
+
+      soltarSecao(g.secao, false);
+      // A próxima aba entra pela direita; a anterior, pela esquerda
+      const novaSecao = document.getElementById(destino);
+      if (novaSecao) {
+        novaSecao.classList.add(
+          dx < 0 ? "entra-pela-direita" : "entra-pela-esquerda"
+        );
+      }
+      ativarAba(destino);
+    },
+    { passive: false }
+  );
+
+  form.addEventListener("touchcancel", cancelarGesto);
 
   trilho.addEventListener("scroll", atualizarIndicadoresDeRolagem, {
     passive: true,
