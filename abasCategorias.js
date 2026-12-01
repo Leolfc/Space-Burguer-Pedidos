@@ -19,7 +19,7 @@
   // Navegador sem :has() → sem filtro; os botões apenas rolam até a seção.
   const filtraPorAba = CSS.supports("selector(:has(*))");
 
-  const ICONE_PADRAO = "✨";
+  const ICONE_PADRAO = "🍔";
   let abaAtiva = null;
   let assinaturaAtual = "";
 

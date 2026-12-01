@@ -12,3 +12,33 @@
 .frasebAbencoada:hover {
   color: #c4b5fd;
 }
+
+.div_box {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(44, 43, 43, 0.8);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  text-align: center;
+
+ 
+}
+.titulo-box {
+  position: relative;
+  background: linear-gradient(to left, rgb(94, 86, 75), rgb(228, 141, 28));
+    font-size: 16px;
+}
+.span_box {
+  position: absolute;
+  top: 30%;
+  right: 10px;
+
+  font-size: 24px;
+  cursor: pointer;
+ 
+}
