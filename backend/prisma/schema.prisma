@@ -46,10 +46,15 @@ model Configuracao {
 
 model Adicional {
   id       String   @id @default(auto()) @map("_id") @db.ObjectId
-  nome     String   @unique
+  nome     String
   preco    Float
   ativo    Boolean  @default(true)
+  // "pastel" = só aparece nos pastéis. Vazio (os antigos) = hambúrguer e combo.
+  grupo    String?
   criadoEm DateTime @default(now())
+
+  // O mesmo nome pode existir uma vez em cada grupo (ex.: Catupiry do hambúrguer e do pastel)
+  @@unique([nome, grupo])
 }
 
 model Categoria {

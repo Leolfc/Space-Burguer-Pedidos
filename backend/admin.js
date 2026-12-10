@@ -539,8 +539,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     tr.dataset.id = adicional.id;
     tr.dataset.nome = adicional.nome;
     tr.dataset.preco = adicional.preco;
+    tr.dataset.grupo = adicional.grupo || "";
+    // Etiqueta só nos de pastel: os de hambúrguer são a maioria e ficam como sempre foram
+    const etiqueta = adicional.grupo === "pastel"
+      ? ' <small class="etiqueta-grupo">Pastel</small>'
+      : "";
     tr.innerHTML = `
-      <td>${escaparHtml(adicional.nome)}</td>
+      <td>${escaparHtml(adicional.nome)}${etiqueta}</td>
       <td>${formatarPreco(adicional.preco)}</td>
       <td class="acoes">
         <button type="button" class="btn-editar">Editar</button>
@@ -575,8 +580,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function cancelarEdicaoAdicional(tr) {
-    const { id, nome, preco } = tr.dataset;
-    preencherLinhaAdicional(tr, { id, nome, preco });
+    const { id, nome, preco, grupo } = tr.dataset;
+    preencherLinhaAdicional(tr, { id, nome, preco, grupo });
     tr.querySelector(".btn-editar").focus({ preventScroll: true });
   }
 
@@ -633,6 +638,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         tabelaAdicionais.appendChild(tr);
         return;
       }
+
+      // Hambúrguer primeiro, pastel depois; dentro de cada grupo, por nome (a API já manda assim)
+      const ordemDoGrupo = (adicional) => (adicional.grupo === "pastel" ? 1 : 0);
+      adicionais.sort((a, b) => ordemDoGrupo(a) - ordemDoGrupo(b));
 
       adicionais.forEach((adicional) => {
         const tr = document.createElement("tr");
@@ -865,7 +874,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       // Este formulário só cria: a edição acontece na própria linha da lista
-      const payload = { nome, preco: Number(preco) };
+      const grupo = document.getElementById("adicional-grupo").value;
+      const payload = { nome, preco: Number(preco), grupo };
 
       try {
         const response = await fetch(`${API_BASE}/adicionais`, {
@@ -879,6 +889,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         alert("Adicional adicionado!");
         limparFormularioAdicional();
+        // Mantém o grupo escolhido: quem cadastra 9 de pastel não precisa trocar 9 vezes
+        document.getElementById("adicional-grupo").value = grupo;
         carregarAdicionais();
       } catch (error) {
         alert(`Erro: ${error.message}`);

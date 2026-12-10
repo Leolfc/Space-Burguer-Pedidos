@@ -399,6 +399,18 @@ app.put(
 );
 
 // ADICIONAIS
+// Grupo do adicional: "pastel" só aparece nos pastéis. null (os antigos) = hambúrguer e combo.
+const GRUPOS_DE_ADICIONAL = ["hamburguer", "pastel"];
+function grupoParaSalvar(grupo) {
+  return grupo === "pastel" ? "pastel" : null;
+}
+function erroDeNomeRepetido(error, res) {
+  if (error?.code !== "P2002") return null;
+  return res
+    .status(409)
+    .json({ message: "Já existe um adicional com esse nome nesse grupo." });
+}
+
 app.get("/adicionais", async (_req, res) => {
   try {
     const adicionais = await prisma.adicional.findMany({
@@ -413,24 +425,29 @@ app.get("/adicionais", async (_req, res) => {
 
 app.post("/adicionais", requireAdmin, async (req, res) => {
   try {
-    const { nome, preco, ativo } = req.body;
+    const { nome, preco, ativo, grupo } = req.body;
     if (!nome || typeof nome !== "string")
       return res.status(400).json({ message: "Nome é obrigatório." });
 
     if (typeof preco === "undefined" || Number.isNaN(Number(preco)))
       return res.status(400).json({ message: "Preço inválido." });
 
+    if (typeof grupo !== "undefined" && !GRUPOS_DE_ADICIONAL.includes(grupo))
+      return res.status(400).json({ message: "Grupo inválido." });
+
     const adicional = await prisma.adicional.create({
       data: {
         nome: nome.trim(),
         preco: Number(preco),
         ativo: typeof ativo === "boolean" ? ativo : true,
+        grupo: grupoParaSalvar(grupo),
       },
     });
 
     return res.status(201).json(adicional);
   } catch (error) {
     console.log(error);
+    if (erroDeNomeRepetido(error, res)) return;
     return res.status(400).json({ message: "Erro ao adicionar adicional." });
   }
 });
@@ -438,12 +455,17 @@ app.post("/adicionais", requireAdmin, async (req, res) => {
 app.put("/adicionais/:id", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const { nome, preco, ativo } = req.body;
+    const { nome, preco, ativo, grupo } = req.body;
 
     const data = {};
     if (typeof nome !== "undefined") data.nome = String(nome).trim();
     if (typeof preco !== "undefined") data.preco = Number(preco);
     if (typeof ativo !== "undefined") data.ativo = !!ativo;
+    if (typeof grupo !== "undefined") {
+      if (!GRUPOS_DE_ADICIONAL.includes(grupo))
+        return res.status(400).json({ message: "Grupo inválido." });
+      data.grupo = grupoParaSalvar(grupo);
+    }
 
     if (Object.keys(data).length === 0) {
       return res.status(400).json({ message: "Nenhuma alteração enviada." });
@@ -456,6 +478,7 @@ app.put("/adicionais/:id", requireAdmin, async (req, res) => {
     return res.status(200).json(adicionalAtualizado);
   } catch (error) {
     console.log(error);
+    if (erroDeNomeRepetido(error, res)) return;
     return res.status(400).json({ message: "Erro ao atualizar adicional." });
   }
 });

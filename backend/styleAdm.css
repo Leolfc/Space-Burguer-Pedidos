@@ -584,6 +584,7 @@ input[type="text"],
 input[type="number"],
 input[type="email"],
 input[type="password"],
+.form-group select,
 textarea {
   width: 100%;
   min-height: 46px;
@@ -604,6 +605,7 @@ input[type="text"]:hover,
 input[type="number"]:hover,
 input[type="email"]:hover,
 input[type="password"]:hover,
+.form-group select,
 textarea:hover {
   border-color: #c9bfb5;
 }
@@ -612,6 +614,7 @@ input[type="text"]:focus,
 input[type="number"]:focus,
 input[type="email"]:focus,
 input[type="password"]:focus,
+.form-group select,
 textarea:focus {
   outline: none;
   border-color: var(--brand);
@@ -1971,4 +1974,17 @@ body:has(#form-login) h1::before {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Etiqueta "Pastel" ao lado do nome do adicional */
+.tabela-adicionais .etiqueta-grupo {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff3e0;
+  color: #e65100;
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
 }
