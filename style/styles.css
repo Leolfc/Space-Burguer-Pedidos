@@ -306,7 +306,7 @@ section h2 {
 
 /* Ícone da categoria */
 section h2::before {
-  content: var(--icone, "✨");
+  content: var(--icone, "🚀");
   flex: none;
   display: grid;
   place-items: center;
